@@ -1,12 +1,15 @@
-from flask import render_template,redirect, url_for, flash,session
+import os
+import requests
+from flask import render_template,redirect, url_for, flash,session,abort
 from Irrigator import app
-from Irrigator.forms import SignInForm,SignUpForm
+from Irrigator.forms import SignInForm,SignUpForm,ProfileForm
 from werkzeug.security import generate_password_hash,check_password_hash
 from tinydb import Query
-from Irrigator.db import users
+from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES
 User = Query()
 
 @app.route('/')
+
 @app.route('/home')
 def home():
     return render_template('layout.html')
@@ -14,7 +17,6 @@ def home():
 @app.route("/about")
 def about():
     return render_template("about.html", title="About", body="About content")
-
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     form = SignUpForm()
@@ -52,3 +54,37 @@ def logout():
     session.clear()
     flash("Logged out.", "info")
     return redirect(url_for("login"))
+
+ESP32_URL = os.environ.get("ESP32_URL", "http://127.0.0.1:5001")
+ESP32_API_KEY = os.environ.get("ESP32_API_KEY", "change-me")
+
+def push_to_esp32(payload):
+    try:
+        r = requests.post(f"{ESP32_URL}/config", json=payload,
+                          headers={"X-API-Key": ESP32_API_KEY}, timeout=5)
+        r.raise_for_status()
+        return True, "Sent to ESP32."
+    except requests.RequestException as e:
+        return False, f"ESP32 not reachable: {e}"
+
+
+@app.route("/profile/<int:n>", methods=["GET", "POST"])
+def profile(n):
+        if "user" not in session:
+            flash("Please sign in first.", "warning")
+            return redirect(url_for("login"))
+        if not 1 <= n <= MAX_PROFILES:
+            abort(404)
+        old = get_profile(n)
+        form = ProfileForm(data=old or PROFILE_FIELDS)
+        if form.validate_on_submit():
+            data = {k: getattr(form, k).data for k in PROFILE_FIELDS}
+            if old and not data["wifi_password"]:  # blank password box = keep the saved one
+                data["wifi_password"] = old.get("wifi_password", "")
+            save_profile(n, data)  # step 1: everything goes into TinyDB
+            flash(f"Profile {n} saved.", "success")
+            if form.send.data:  # step 2: only if the second button was pressed
+                ok, msg = push_to_esp32({"profile_no": n, **data})
+                flash(msg, "success" if ok else "danger")
+            return redirect(url_for("profile", n=n))
+        return render_template("profile.html", title=f"Profile {n}", form=form, n=n)

@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}<title>Profile:  {{ n }}</title>{% endblock title %}
+{% block content %}
+<div class="container mt-4" style="max-width: 640px;">
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+<h3>Profile {{ n }}</h3>
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+  {% for field in form if field.type not in ('CSRFTokenField', 'SubmitField') %}
+    {% if field.type == 'BooleanField' %}
+      <div class="form-check mb-3">
+        {{ field(class="form-check-input") }}
+        {{ field.label(class="form-check-label") }}
+      </div>
+    {% else %}
+      <div class="mb-3">
+        {{ field.label(class="form-label") }}
+        {{ field(class="form-control" + (" is-invalid" if field.errors else "")) }}
+        {% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endfor %}
+  {{ form.submit(class="btn btn-primary") }}
+  {{ form.send(class="btn btn-primary") }}
+</form>
+</div>
+{% endblock %}

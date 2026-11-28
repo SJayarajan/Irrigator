@@ -5,7 +5,7 @@ from Irrigator import app
 from Irrigator.forms import SignInForm,SignUpForm,ProfileForm
 from werkzeug.security import generate_password_hash,check_password_hash
 from tinydb import Query
-from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES
+from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES,SECRET_FIELDS
 User = Query()
 
 @app.route('/')
@@ -17,6 +17,7 @@ def home():
 @app.route("/about")
 def about():
     return render_template("about.html", title="About", body="About content")
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     form = SignUpForm()
@@ -76,11 +77,16 @@ def profile(n):
         if not 1 <= n <= MAX_PROFILES:
             abort(404)
         old = get_profile(n)
-        form = ProfileForm(data=old or PROFILE_FIELDS)
+
+        form = ProfileForm(data={**PROFILE_FIELDS, **(old or {})})
         if form.validate_on_submit():
             data = {k: getattr(form, k).data for k in PROFILE_FIELDS}
-            if old and not data["wifi_password"]:  # blank password box = keep the saved one
-                data["wifi_password"] = old.get("wifi_password", "")
+
+            for s in SECRET_FIELDS:  # blank box = keep the saved secret
+                if old and not data[s]:
+                   data[s] = old.get(s, "")
+
+
             save_profile(n, data)  # step 1: everything goes into TinyDB
             flash(f"Profile {n} saved.", "success")
             if form.send.data:  # step 2: only if the second button was pressed

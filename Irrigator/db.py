@@ -27,9 +27,15 @@ PROFILE_FIELDS = {
     "wifi_username": "",
     "wifi_password": "",
     "email_id": "",
-    "alert_sms_number": "",
+    "telegram_alert": False,
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 465,
+    "sender_email": "",
+    "sender_app_password": "",
 }
-
+SECRET_FIELDS = ("wifi_password", "sender_app_password", "telegram_bot_token")
 def get_profile(n):
     return profiles.get(User.profile_no == n)
 

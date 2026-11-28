@@ -1,13 +1,19 @@
 {% extends "layout.html" %}
 {% block title %}<title>Profile:  {{ n }}</title>{% endblock title %}
 {% block content %}
-<div class="container mt-4" style="max-width: 640px;">
+<div class="container mt-4" style="max-width: 900px;">
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
     <div class="alert alert-{{ category }}">{{ message }}</div>
   {% endfor %}
 {% endwith %}
 <h3>Profile {{ n }}</h3>
+
+<div class="d-flex justify-content-center mt-6">
+  <div class="login-box w-100" style="max-width: 900px;">
+    <div class="card shadow-sm">
+      <div class="card-body p-12">
+        <h4 class="card-title text-center mb-12">🌱 My Garden Irrigator Profile Setting</h4>
 <form method="POST" novalidate>
   {{ form.hidden_tag() }}
   {% for field in form if field.type not in ('CSRFTokenField', 'SubmitField') %}
@@ -24,8 +30,19 @@
       </div>
     {% endif %}
   {% endfor %}
+
+<div class="d-flex justify-content-center flex-wrap gap-2 mt-4">
   {{ form.submit(class="btn btn-primary") }}
-  {{ form.send(class="btn btn-primary") }}
+  {{ form.send(class="btn btn-success") }}
+  <a href="{{ url_for('home') }}" class="btn btn-danger">Close</a>
+</div>
+
+
+
 </form>
+</div>
+</div>
+</div>
+</div>
 </div>
 {% endblock %}

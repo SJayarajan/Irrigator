@@ -1,6 +1,6 @@
 import os
 import requests
-from flask import render_template,redirect, url_for, flash,session,abort
+from flask import render_template,redirect, url_for, flash,session,abort,send_from_directory
 from Irrigator import app
 from Irrigator.forms import SignInForm,SignUpForm,ProfileForm
 from werkzeug.security import generate_password_hash,check_password_hash
@@ -88,3 +88,40 @@ def profile(n):
                 flash(msg, "success" if ok else "danger")
             return redirect(url_for("profile", n=n))
         return render_template("profile.html", title=f"Profile {n}", form=form, n=n)
+
+
+@app.route("/manual")
+def manual():
+    if "user" not in session:
+        flash("Please sign in first.", "warning")
+        return redirect(url_for("login"))
+    prof = get_profile(1) or PROFILE_FIELDS
+    return render_template("manual.html", title="Manual Controls", secs=prof["man_pump_on_time"])
+
+@app.route("/pump/<action>", methods=["POST"])
+def pump(action):
+    if "user" not in session:
+        return redirect(url_for("login"))
+    if action not in ("on", "off"):
+        abort(404)
+    payload = {"action": action}
+    if action == "on":
+        secs = (get_profile(1) or PROFILE_FIELDS)["man_pump_on_time"]
+        if secs < 1:
+            flash("Manual pump time is 0. Set it in ESP 32 Configuration.", "warning")
+            return redirect(url_for("manual"))
+        payload["seconds"] = secs
+    try:
+        r = requests.post(f"{ESP32_URL}/valve", json=payload,
+                          headers={"X-API-Key": ESP32_API_KEY}, timeout=5)
+        r.raise_for_status()
+        flash("Pump ON sent." if action == "on" else "Pump OFF sent.", "success")
+    except requests.RequestException as e:
+        flash(f"ESP32 not reachable: {e}", "danger")
+    return redirect(url_for("manual"))
+
+
+@app.route("/help")
+def help_page():
+    return send_from_directory(os.path.join(app.root_path, "static"),
+                               "Irrigator_Help.pdf", mimetype="application/pdf")

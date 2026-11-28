@@ -36,5 +36,5 @@ class ProfileForm(FlaskForm):
     wifi_password = PasswordField('WiFi password (blank = keep current)', validators=[Length(max=63)])
     email_id = StringField('Email', validators=[Optional(), Regexp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', message='Enter a valid email')])
     alert_sms_number = StringField('Alert SMS number', validators=[Optional(), Regexp(r'^\+?\d{10,15}$', message='10 to 15 digits')])
-    submit = SubmitField('Save profile')
+    submit = SubmitField('Save Profile')
     send = SubmitField('Save & Send to ESP32')

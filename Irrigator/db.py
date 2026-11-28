@@ -10,7 +10,7 @@ profiles = db.table('profiles')
 
 User = Query()
 
-MAX_PROFILES = 10
+MAX_PROFILES = 1
 
 # field name: default value (profile_no is the record key, set separately)
 PROFILE_FIELDS = {

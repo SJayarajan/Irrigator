@@ -22,23 +22,22 @@
         <li class="nav-item">
           {% if session.user %}
           <a class="nav-link {{ 'active' if request.endpoint == 'configuration' }}"
-             href="{{ url_for('profile',n=1) }}">ESP 32 Configuration</a>
+             href="{{ url_for('profile',n=1) }}">Profile Management</a>
           {% else %}
-          <a class="nav-link disabled" aria-disabled="true" tabindex="-1">ESP 32 Configuration</a>
+          <a class="nav-link disabled" aria-disabled="true" tabindex="-1">Profile Management</a>
           {% endif %}
         </li>
         <li class="nav-item">
             {% if session.user %}
           <a class="nav-link {{ 'active' if request.endpoint == 'load_profile' }}"
-             href="{{ url_for('about') }}">Manual Controls</a>
+             href="{{ url_for('manual') }}">Manual Controls</a>
           {% else %}
-          <a class="nav-link disabled" aria-disabled="true" tabindex="-1">Load Profile</a>
+          <a class="nav-link disabled" aria-disabled="true" tabindex="-1">Manual Controls</a>
             {% endif %}</li>
 
 
         <li class="nav-item">
-          <a class="nav-link {{ 'active' if request.endpoint == 'help' }}"
-             href="{{ url_for('about') }}">Help</a>
+          <a class="nav-link" href="{{ url_for('help_page') }}" target="_blank">Help</a>
         </li>
         <li class="nav-item">
         <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">About</a>

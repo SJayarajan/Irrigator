@@ -33,7 +33,17 @@
              href="{{ url_for('manual') }}">Manual Controls</a>
           {% else %}
           <a class="nav-link disabled" aria-disabled="true" tabindex="-1">Manual Controls</a>
-            {% endif %}</li>
+            {% endif %}
+        </li>
+
+        <li class="nav-item">
+          {% if session.user %}
+          <a class="nav-link {{ 'active' if request.endpoint == 'history_view' }}"
+             href="{{ url_for('history_view') }}">History</a>
+          {% else %}
+          <a class="nav-link disabled" aria-disabled="true" tabindex="-1">History</a>
+          {% endif %}
+        </li>
 
 
         <li class="nav-item">

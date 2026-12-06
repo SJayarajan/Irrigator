@@ -1,11 +1,13 @@
 import os
 from tinydb import TinyDB, Query
+from datetime import datetime
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'irrigator_db.json')
 db = TinyDB(DB_PATH)
 users = db.table('users')
 watering_log = db.table('report')
 profiles = db.table('profiles')
+history=db.table('history')
 
 
 User = Query()
@@ -52,4 +54,23 @@ def delete_profile(n):
     profiles.remove(User.profile_no == n)
 
 if not profiles.all():
-    save_profile(1, PROFILE_FIELDS)       # first run: create profile 1
+    save_profile(1, PROFILE_FIELDS)
+
+
+def add_history(action):
+    now = datetime.now()
+    history.insert({"date": now.strftime("%d-%m-%Y"),
+                    "time": now.strftime("%H:%M:%S"),
+                    "action": action})
+    if len(history) > 1000:
+        history.remove(doc_ids=[history.all()[0].doc_id])
+
+def recent_history(n=50):
+    return list(reversed(history.all()))[:n]
+
+def history_page(page=1, per_page=50):
+    rows = list(reversed(history.all()))                      # newest first
+    pages = max(1, (len(rows) + per_page - 1) // per_page)    # number of pages
+    page = min(max(page, 1), pages)                           # keep the page number in range
+    start = (page - 1) * per_page
+    return rows[start:start + per_page], page, pages

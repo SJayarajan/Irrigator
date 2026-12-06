@@ -26,7 +26,7 @@
       <div class="mb-3">
         {{ field.label(class="form-label") }}
         {{ field(class="form-control" + (" is-invalid" if field.errors else "")) }}
-        {% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        <!{% for e in field.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}>
       </div>
     {% endif %}
   {% endfor %}

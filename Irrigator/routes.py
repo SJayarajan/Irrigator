@@ -1,12 +1,22 @@
 import os
 import requests
-from flask import render_template,redirect, url_for, flash,session,abort,send_from_directory
+from flask import render_template,redirect, url_for, flash,session,abort,send_from_directory,request
 from Irrigator import app
 from Irrigator.forms import SignInForm,SignUpForm,ProfileForm
 from werkzeug.security import generate_password_hash,check_password_hash
 from tinydb import Query
-from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES,SECRET_FIELDS
+from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES,SECRET_FIELDS,add_history,history_page
 User = Query()
+from functools import wraps
+
+def login_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if "user" not in session:
+            flash("Please sign in first.", "warning")
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapper
 
 @app.route('/')
 
@@ -66,14 +76,12 @@ def push_to_esp32(payload):
         r.raise_for_status()
         return True, "Sent to ESP32."
     except requests.RequestException as e:
-        return False, f"ESP32 not reachable: {e}"
-
+        app.logger.warning("ESP32 error: %s", e)
+        return False, "ESP32 not Reachable....Check Wifi Connection..."
 
 @app.route("/profile/<int:n>", methods=["GET", "POST"])
+@login_required
 def profile(n):
-        if "user" not in session:
-            flash("Please sign in first.", "warning")
-            return redirect(url_for("login"))
         if not 1 <= n <= MAX_PROFILES:
             abort(404)
         old = get_profile(n)
@@ -87,16 +95,19 @@ def profile(n):
                    data[s] = old.get(s, "")
 
 
-            save_profile(n, data)  # step 1: everything goes into TinyDB
-            flash(f"Profile {n} saved.", "success")
-            if form.send.data:  # step 2: only if the second button was pressed
-                ok, msg = push_to_esp32({"profile_no": n, **data})
+            save_profile(n, data)
+            add_history("Profile saved")
+            flash(f"Profile:  {n} saved.", "success")
+            if form.send.data:
+                ok, msg = push_to_esp32({"Profile_no": n, **data})
+                add_history("Profile sent successfully to ESP32" if ok else "Profile send FAILED (ESP32 not reachable)")
                 flash(msg, "success" if ok else "danger")
             return redirect(url_for("profile", n=n))
         return render_template("profile.html", title=f"Profile {n}", form=form, n=n)
 
 
 @app.route("/manual")
+@login_required
 def manual():
     if "user" not in session:
         flash("Please sign in first.", "warning")
@@ -105,6 +116,7 @@ def manual():
     return render_template("manual.html", title="Manual Controls", secs=prof["man_pump_on_time"])
 
 @app.route("/pump/<action>", methods=["POST"])
+@login_required
 def pump(action):
     if "user" not in session:
         return redirect(url_for("login"))
@@ -114,7 +126,7 @@ def pump(action):
     if action == "on":
         secs = (get_profile(1) or PROFILE_FIELDS)["man_pump_on_time"]
         if secs < 1:
-            flash("Manual pump time is 0. Set it in ESP 32 Configuration.", "warning")
+            flash("Manual Pump time is 0. Set it in ESP 32 Configuration.", "warning")
             return redirect(url_for("manual"))
         payload["seconds"] = secs
     try:
@@ -122,8 +134,11 @@ def pump(action):
                           headers={"X-API-Key": ESP32_API_KEY}, timeout=5)
         r.raise_for_status()
         flash("Pump ON sent." if action == "on" else "Pump OFF sent.", "success")
+        add_history(f"Pump {action.upper()} sent")
     except requests.RequestException as e:
-        flash(f"ESP32 not reachable: {e}", "danger")
+        flash(f"ESP32 not Reachable..Check the Wifi Connection...", "danger")
+        app.logger.warning("ESP32 error: %s", e)
+        add_history(f"Pump {action.upper()} FAILED (ESP32 not reachable)")
     return redirect(url_for("manual"))
 
 
@@ -131,3 +146,10 @@ def pump(action):
 def help_page():
     return send_from_directory(os.path.join(app.root_path, "static"),
                                "Irrigator_Help.pdf", mimetype="application/pdf")
+
+@app.route("/history")
+@login_required
+def history_view():
+    page = request.args.get("page", 1, type=int)
+    rows, page, pages = history_page(page)
+    return render_template("history.html", title="History", rows=rows, page=page, pages=pages)

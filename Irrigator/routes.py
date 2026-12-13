@@ -9,6 +9,7 @@ from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PR
 User = Query()
 from functools import wraps
 
+#FUNCTION FOR SIGN IN REQUIRED
 def login_required(view):
     @wraps(view)
     def wrapper(*args, **kwargs):
@@ -18,16 +19,18 @@ def login_required(view):
         return view(*args, **kwargs)
     return wrapper
 
+#ROUTE FOR INDEX AND HOME ROUTES
 @app.route('/')
-
 @app.route('/home')
 def home():
     return render_template('layout.html')
 
+#ROUTE FOR ABOUT PAGE
 @app.route("/about")
 def about():
-    return render_template("about.html", title="About", body="About content")
+    return render_template("about.html", title="About this App", body="About content")
 
+#ROUTE FOR SIGNUP
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     form = SignUpForm()
@@ -38,18 +41,18 @@ def signup():
 
         users.insert({'username': form.username.data,
                       'password_hash': generate_password_hash(form.password.data)})
-        flash("Account created. Please sign in.", "success")
+        flash("Account created. Please Sign In.", "success")
         return redirect(url_for("login"))
     return render_template("signup.html", title="Sign up", form=form)
 
-
+#LOGIN ROUTE
 @app.route("/login", methods=["GET", "POST"])
 def login():
     form = SignInForm()
     if form.validate_on_submit():
         user = users.get(User.username == form.username.data)
         if user is None:
-            flash("No account found. Please sign up.", "warning")
+            flash("No Account found. Please Sign Up.", "warning")
             return redirect(url_for("signup"))
 
         if check_password_hash(user["password_hash"], form.password.data):
@@ -60,6 +63,7 @@ def login():
         flash("Wrong password.", "danger")
     return render_template("login.html", title="Login", form=form)
 
+#ROUTE FOR LOG OUT
 @app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
@@ -69,6 +73,7 @@ def logout():
 ESP32_URL = os.environ.get("ESP32_URL", "http://127.0.0.1:5001")
 ESP32_API_KEY = os.environ.get("ESP32_API_KEY", "change-me")
 
+#FUNCTION TO PUSH TO ESP32
 def push_to_esp32(payload):
     try:
         r = requests.post(f"{ESP32_URL}/config", json=payload,
@@ -79,6 +84,7 @@ def push_to_esp32(payload):
         app.logger.warning("ESP32 error: %s", e)
         return False, "ESP32 not Reachable....Check Wifi Connection..."
 
+#PROFILE ROUTE
 @app.route("/profile/<int:n>", methods=["GET", "POST"])
 @login_required
 def profile(n):
@@ -94,7 +100,6 @@ def profile(n):
                 if old and not data[s]:
                    data[s] = old.get(s, "")
 
-
             save_profile(n, data)
             add_history("Profile saved")
             flash(f"Profile:  {n} saved.", "success")
@@ -105,7 +110,7 @@ def profile(n):
             return redirect(url_for("profile", n=n))
         return render_template("profile.html", title=f"Profile {n}", form=form, n=n)
 
-
+#MANUAL ROUTE
 @app.route("/manual")
 @login_required
 def manual():
@@ -141,12 +146,12 @@ def pump(action):
         add_history(f"Pump {action.upper()} FAILED (ESP32 not reachable)")
     return redirect(url_for("manual"))
 
-
+#HELP ROUTE
 @app.route("/help")
 def help_page():
     return send_from_directory(os.path.join(app.root_path, "static"),
                                "Irrigator_Help.pdf", mimetype="application/pdf")
-
+#HISTORY
 @app.route("/history")
 @login_required
 def history_view():

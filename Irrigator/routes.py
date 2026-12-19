@@ -149,8 +149,8 @@ def pump(action):
 #HELP ROUTE
 @app.route("/help")
 def help_page():
-    return send_from_directory(os.path.join(app.root_path, "static\help"),
-                               "Irrigator_Help.pdf", mimetype="application/pdf")
+        return redirect(url_for("static", filename="help/Irrigator_Help.pdf"))
+
 #HISTORY
 @app.route("/history")
 @login_required

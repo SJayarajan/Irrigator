@@ -5,7 +5,7 @@ from Irrigator import app
 from Irrigator.forms import SignInForm,SignUpForm,ProfileForm
 from werkzeug.security import generate_password_hash,check_password_hash
 from tinydb import Query
-from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES,SECRET_FIELDS,add_history,history_page
+from Irrigator.db import users,get_profile, save_profile, PROFILE_FIELDS, MAX_PROFILES,SECRET_FIELDS,add_history,history_page,clear_all_history
 User = Query()
 from functools import wraps
 
@@ -149,7 +149,7 @@ def pump(action):
 #HELP ROUTE
 @app.route("/help")
 def help_page():
-    return send_from_directory(os.path.join(app.root_path, "static"),
+    return send_from_directory(os.path.join(app.root_path, "static\help"),
                                "Irrigator_Help.pdf", mimetype="application/pdf")
 #HISTORY
 @app.route("/history")
@@ -158,3 +158,9 @@ def history_view():
     page = request.args.get("page", 1, type=int)
     rows, page, pages = history_page(page)
     return render_template("history.html", title="History", rows=rows, page=page, pages=pages)
+@app.route('/history/clear', methods=['POST'])
+@login_required
+def clear_history_all():
+    clear_all_history()
+    flash('History cleared.', 'success')
+    return redirect(url_for('history_view'))

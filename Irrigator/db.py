@@ -65,6 +65,9 @@ def add_history(action):
     if len(history) > 1000:
         history.remove(doc_ids=[history.all()[0].doc_id])
 
+def clear_all_history():
+    history.truncate()
+
 def recent_history(n=50):
     return list(reversed(history.all()))[:n]
 
